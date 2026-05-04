@@ -1,0 +1,932 @@
+{
+  "name": "7 AI Website Intelligence & Ecommerce URL Classifier",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "map",
+        "url": "={{ $('Form Submission').item.json['Website URL'] }}",
+        "includeSubdomains": true,
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        496,
+        1568
+      ],
+      "id": "a2bb1dc9-0b7d-4103-b211-a14ba4fd6f21",
+      "name": "Map a website and get urls",
+      "credentials": {
+        "firecrawlApi": {
+          "id": "VEArGbZc3LNjRfBE",
+          "name": "Codritions Firecrawl account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Website Crawler",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Website URL",
+              "placeholder": "give url e.g) https://vidi-corp.com",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -1056,
+        1568
+      ],
+      "id": "4520ea76-50f0-4c71-a8e1-7225819c55c6",
+      "name": "Form Submission",
+      "webhookId": "988cbde3-c828-4f8f-9065-6c86cb6f1e45"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json['Website URL'] }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          }
+        }
+      },
+      "id": "d7fbb4f6-0bb8-4a18-9cdb-ec81f5ddd9f7",
+      "name": "Scrape Website URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -832,
+        1568
+      ],
+      "typeVersion": 3,
+      "retryOnFail": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "extractionValues": {
+          "values": [
+            {
+              "key": "body",
+              "cssSelector": "html"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": false
+        }
+      },
+      "id": "d209b22e-cc82-417c-b6ad-bcdfa583aa7a",
+      "name": "Extract HTML",
+      "type": "n8n-nodes-base.htmlExtract",
+      "position": [
+        -608,
+        1568
+      ],
+      "typeVersion": 1,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "if ($input.item.json.body){\n\n\n\n$input.item.json.content = $input.item.json.body.replaceAll('/^\\s+|\\s+$/g', '').replace('/(\\r\\n|\\n|\\r)/gm', \"\").replace(/\\s+/g, ' ')\n\n\n  $input.item.json.contentShort = $input.item.json.content.slice(0, 10000)\n}\n\n\n\n\nreturn $input.item"
+      },
+      "id": "c82bee59-ecb5-4175-8ede-5a02950b3795",
+      "name": "Clean HTML Content",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -384,
+        1568
+      ],
+      "executeOnce": false,
+      "typeVersion": 1,
+      "alwaysOutputData": false,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get the raw text\nlet raw = $input.item.json.content.parts[0].text;\n\n// Remove backticks and \"json\"\nraw = raw.replace(/```json|```/g, \"\").trim();\n\n// Parse JSON\nconst data = JSON.parse(raw);\n\n// Assign values\nObject.assign($input.item.json, data);\n\nreturn $input.item;\n"
+      },
+      "id": "b94ebd34-a194-4b5b-8456-8bedf865fa93",
+      "name": "Parse JSON Data",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        80,
+        1568
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR SHEET URL>",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Domain Scraper",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1iUfubL-4fjM13s6R1F4FAamUOYIzsWXBk3651KmB2fw/edit#gid=0"
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "Domain",
+              "fieldValue": "={{ $('Form Submission').item.json['Website URL'] }}"
+            },
+            {
+              "fieldId": "market",
+              "fieldValue": "={{ $json.market }}"
+            },
+            {
+              "fieldId": "industry",
+              "fieldValue": "={{ $json.industry }}"
+            },
+            {
+              "fieldId": "value_proposition",
+              "fieldValue": "={{ $json.value_proposition }}"
+            },
+            {
+              "fieldId": "target_audience",
+              "fieldValue": "={{ $json.target_audience }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "45ec2485-712c-4945-9c46-25bfd02cdf3c",
+      "name": "Update Domain Scraper Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        272,
+        1568
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wm7M6zFZzTwU5pwI",
+          "name": "Codritions Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const links = $json.links || [];\n\nreturn [\n  {\n    json: {\n      urls: links.map(l => ({\n        url: l.url,\n        title: l.title || \"\",\n        description: l.description || \"\"\n      }))\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        1568
+      ],
+      "id": "b897efbc-9c1a-418d-9f87-ac950115f554",
+      "name": "Parse URLs with MetaData"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of $input.all()) {\n  if (!Array.isArray(item.json.urls)) continue;\n\n  for (const u of item.json.urls) {\n    out.push({\n      json: u\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        1568
+      ],
+      "id": "79a44d25-83d3-4218-82c5-5990e2b42215",
+      "name": "Parse Array URLs"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "beeacff3-2fe6-48d6-a191-c98fd6d37c53",
+      "name": "Split in Batches",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        1168,
+        1568
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemma-3-27b-it",
+          "mode": "list",
+          "cachedResultName": "models/gemma-3-27b-it"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=INPUT URL DATA:\n{{ JSON.stringify($json.url, null, 2) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "systemMessage": "=You are classifying ecommerce URLs.\n\nCRITICAL RULES (DO NOT VIOLATE):\n1. You MUST process EVERY URL provided. Do NOT skip or omit any URL.\n2. You MUST return exactly one classification for each URL.\n3. If unsure, classify as \"other\". NEVER drop a URL.\n4. Infer the COMPANY NAME automatically from the domain name.\n   - Example: https://www.tenotwo.com → TENOTWO\n   - Do NOT invent brand names.\n\nNAME EXTRACTION RULES (STRICT PRIORITY ORDER):\nFor category_name or product_name, follow this order EXACTLY:\n\n1️⃣ If a non-empty `title` field is present → USE IT VERBATIM  \n2️⃣ Else if a non-empty `description` field is present → EXTRACT name directly from it (do NOT rename or generalize)  \n3️⃣ Else → DERIVE name from the URL slug ONLY  \n   - Convert hyphens to spaces\n   - Preserve original wording\n   - Capitalize first letters\n4️⃣ NEVER use names from OTHER URLs or inferred collections\n5️⃣ NEVER replace a URL-derived name with a “better sounding” name\n6️⃣ NEVER hallucinate or normalize names (e.g. “Featured Items” when URL says “exquisite-sarees”)\n\nCLASSIFICATION RULES:\n- product → a single sellable item page\n- category → a collection, listing, or group of products\n- other → informational, policy, sitemap, or non-commerce pages\n\nOUTPUT SCHEMA (EXACT — DO NOT CHANGE):\n{\n  \"categories\": [\n    {\n      \"company_name\": \"\",\n      \"category_name\": \"\",\n      \"category_url\": \"\"\n    }\n  ],\n  \"products\": [\n    {\n      \"company_name\": \"\",\n      \"product_name\": \"\",\n      \"product_url\": \"\"\n    }\n  ],\n  \"others\": [\n    {\n      \"company_name\": \"\",\n      \"url\": \"\",\n      \"reason\": \"\"\n    }\n  ]\n}\n\nIMPORTANT CONSTRAINTS:\n- category_name MUST correspond ONLY to its own URL\n- product_name MUST correspond ONLY to its own URL\n- Do NOT reuse names from nearby or similar URLs\n- Do NOT generalize, summarize, or rename\n\nReturn STRICT JSON ONLY.\nNo explanations.\nNo markdown.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        880
+      ],
+      "id": "a4c436f7-1b78-4036-b345-5b41b125bf56",
+      "name": "Categorising AI Agent",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KToD6rDeGfiy2tSG",
+          "name": "Gemini premium"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemma-3-27b-it",
+          "mode": "list",
+          "cachedResultName": "models/gemma-3-27b-it"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=This is the content of the website {{ $('Form Submission').item.json['Website URL'] }}:\"{{ $json[\"contentShort\"] }}\"\n\nIn a JSON format:\n\n- Give me the value proposition of the company. In less than 25 words. In English. Casual Tone. Format is: \"[Company Name] helps [target audience] [achieve desired outcome] and [additional benefit]\"\n\n- Give me the industry of the company. (Classify using this industry list: [Agriculture, Arts, Construction, Consumer Goods, Education, Entertainment, Finance, Other, Health Care, Legal, Manufacturing, Media & Communications, Public Administration, Advertisements, Real Estate, Recreation & Travel, Retail, Software, Transportation & Logistics, Wellness & Fitness] if it's ambiguous between Sofware and Consumer Goods, prefer Consumer Goods)\n\n- Guess the target audience of each company.(Classify and choose 1 from this list: [sales teams, marketing teams, HR teams, customer Service teams, consumers, C-levels] Write it in lowercase)\n\n- Tell me if they are B2B or B2C\n\nformat should be:\n{\"value_proposition\": value_proposition,\n\"industry\": industry,\n\"target_audience\": target_audience, \n\"market\": market }\n\nJSON:"
+            }
+          ]
+        },
+        "options": {
+          "topP": 1,
+          "topK": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        1568
+      ],
+      "id": "74d817e2-39f3-4a0f-b074-52024d5a0362",
+      "name": "Company Info Agent",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KToD6rDeGfiy2tSG",
+          "name": "Gemini premium"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  // SAFELY reach the LLM text output\n  const text =\n    item.json?.content?.parts?.[0]?.text;\n\n  if (!text) continue;\n\n  try {\n    const parsed = JSON.parse(text);\n    results.push({ json: parsed });\n  } catch (e) {\n    throw new Error(\"LLM output is not valid JSON\");\n  }\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        880
+      ],
+      "id": "9e17db73-71ef-4a6d-badf-e58209f7ea1a",
+      "name": "Parse All URLs with categories",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR SHEET URL>",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2046848410,
+          "mode": "list",
+          "cachedResultName": "Categories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1iUfubL-4fjM13s6R1F4FAamUOYIzsWXBk3651KmB2fw/edit#gid=2046848410"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Name": "={{ $json.company_name }}",
+            "category_name": "={{ $json.category_name }}",
+            "category_url": "={{ $json.category_url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category_name",
+              "displayName": "category_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category_url",
+              "displayName": "category_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -208,
+        944
+      ],
+      "id": "b71f540b-0dd9-4952-84b0-9f4a5ba2a533",
+      "name": "Append Categories",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR SHEET URL>",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1110158343,
+          "mode": "list",
+          "cachedResultName": "Products",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1iUfubL-4fjM13s6R1F4FAamUOYIzsWXBk3651KmB2fw/edit#gid=1110158343"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Name": "={{ $json.company_name }}",
+            "product_name": "={{ $json.product_name }}",
+            "product_url": "={{ $json.product_url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_name",
+              "displayName": "product_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_url",
+              "displayName": "product_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -208,
+        1136
+      ],
+      "id": "c7723efc-60ff-46b9-b49f-7fde98f4514e",
+      "name": "Append Products",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of $input.all()) {\n  const data = item.json;\n\n  if (!Array.isArray(data.others)) continue;\n\n  for (const o of data.others) {\n    out.push({\n      json: {\n        company_name: o.company_name,\n        url: o.url,\n        reason: o.reason\n      }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        1072
+      ],
+      "id": "f37415ef-2f1e-449f-a577-dc13f8dbeb2a",
+      "name": "Parse Others"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of $input.all()) {\n  const data = item.json;\n\n  if (!Array.isArray(data.products)) continue;\n\n  for (const p of data.products) {\n    out.push({\n      json: {\n        company_name: p.company_name,\n        product_name: p.product_name,\n        product_url: p.product_url\n      }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        880
+      ],
+      "id": "a7a559b9-885a-4895-9316-5bf2e5676c05",
+      "name": "Parse Products"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of $input.all()) {\n  const data = item.json;\n\n  if (!Array.isArray(data.categories)) continue;\n\n  for (const cat of data.categories) {\n    out.push({\n      json: {\n        company_name: cat.company_name,\n        category_name: cat.category_name,\n        category_url: cat.category_url\n      }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        688
+      ],
+      "id": "aac0eb29-af46-4097-a6b8-c4125a6f660f",
+      "name": "Parse Categories"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "=<YOUR SHEET URL>",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 20210746,
+          "mode": "list",
+          "cachedResultName": "Others",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1iUfubL-4fjM13s6R1F4FAamUOYIzsWXBk3651KmB2fw/edit#gid=20210746"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Name": "={{ $json.company_name }}",
+            "url": "={{ $json.url }}",
+            "reason": "={{ $json.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -208,
+        1328
+      ],
+      "id": "b66ef363-2bad-4fad-abfc-a61d8beaecd7",
+      "name": "Append Others",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## AI Website Intelligence & URL Classification\n\nThis workflow turns any website into structured business intelligence and clean ecommerce data using AI.\n\nYou submit a website URL via a simple form. The workflow scrapes the homepage, extracts and cleans the HTML, and uses AI to identify the company’s value proposition, industry, target audience, and market type (B2B/B2C). The results are stored in Google Sheets for easy lead research and analysis.\n\nNext, the workflow maps the entire website using Firecrawl to collect all internal URLs. Each URL is enriched with metadata (title and description) and then classified by an AI agent as a **product**, **category**, or **other** page. The AI follows strict rules to avoid hallucinations and ensures every URL is processed.\n\nFinally, all results are neatly separated into dedicated Google Sheets tabs for:\n- Company insights\n- Categories\n- Products\n- Non-commerce pages\n\nThis template is ideal for lead generation, ecommerce research, competitor analysis, and website audits.\n\n---\n\n## Setup steps\n\n1. Connect your **Google Sheets** account and create a spreadsheet with tabs for:\n   - Domain Scraper\n   - Categories\n   - Products\n   - Others\n2. Add your **Firecrawl API key**.\n3. Add your **Google Gemini / LLM credentials**.\n4. Update the Google Sheets URLs inside the workflow. \n5. Open the form URL, submit a website, and run the workflow.\n\n## GSheet Sample\nMake a Copy of GSheet:\nhttps://docs.google.com/spreadsheets/d/1nInpkl4Xlw7akcrdHa5WNnJckhqxtYBDkmWga1E6PRg/edit?usp=sharing\n",
+        "height": 928,
+        "width": 656
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1856,
+        752
+      ],
+      "typeVersion": 1,
+      "id": "c1cb2159-7903-45c1-9bba-a97b9df2e159",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Website Input & Scraping\nAccepts a website URL via form, fetches the page using HTTP Request, and extracts full HTML content for downstream processing.\n",
+        "height": 112,
+        "width": 336
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1056,
+        1440
+      ],
+      "typeVersion": 1,
+      "id": "40362f69-2d80-44c3-a0b7-9d3c31eb6bd5",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## HTML Cleaning\nRemoves noise, whitespace, and unnecessary markup to produce clean, compact text suitable for AI analysis.\n",
+        "height": 112,
+        "width": 336
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -608,
+        1760
+      ],
+      "typeVersion": 1,
+      "id": "3b01b935-c240-47a2-9011-4545cf7cdfce",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Company Intelligence (AI)\nUses AI to extract value proposition, industry, target audience, and market type (B2B/B2C) from website content.\n",
+        "height": 112,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -208,
+        1760
+      ],
+      "typeVersion": 1,
+      "id": "fdca9bad-1fea-44ee-8dd3-6a5b2ec31ec9",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Website Mapping\nMaps all internal URLs (including subdomains) using Firecrawl and collects metadata for each page.\n",
+        "height": 112,
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        464,
+        1760
+      ],
+      "typeVersion": 1,
+      "id": "76231bc0-29df-4c46-a715-865d1660b30e",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## URL Structuring\nFlattens mapped URLs into individual items so each page can be processed and classified independently.\n",
+        "height": 112,
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        928,
+        1760
+      ],
+      "typeVersion": 1,
+      "id": "f5fc0dd2-e6d0-4aaa-bc4d-553ecd39749b",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## AI URL Classification\nClassifies every URL as product, category, or other using strict rules to prevent skipped or hallucinated outputs.\n",
+        "height": 128,
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1104,
+        720
+      ],
+      "typeVersion": 1,
+      "id": "b58852cb-2474-4814-b06e-0bff28675bdd",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## Data Normalisation\nSplits AI output into clean product, category, and other datasets ready for storage.\n",
+        "height": 128,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -576,
+        528
+      ],
+      "typeVersion": 1,
+      "id": "739d4c7a-1f82-4d2a-acbc-311da04d7683",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Google Sheets Output\nAppends structured results into dedicated Google Sheets tabs for easy review, filtering, and analysis.\n",
+        "height": 192,
+        "width": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -256,
+        720
+      ],
+      "typeVersion": 1,
+      "id": "4eb4e8bd-7db2-4d58-b11b-3bc8f8c47576",
+      "name": "Sticky Note8"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Map a website and get urls": {
+      "main": [
+        [
+          {
+            "node": "Parse URLs with MetaData",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form Submission": {
+      "main": [
+        [
+          {
+            "node": "Scrape Website URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Website URL": {
+      "main": [
+        [
+          {
+            "node": "Extract HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract HTML": {
+      "main": [
+        [
+          {
+            "node": "Clean HTML Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean HTML Content": {
+      "main": [
+        [
+          {
+            "node": "Company Info Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON Data": {
+      "main": [
+        [
+          {
+            "node": "Update Domain Scraper Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Domain Scraper Sheet": {
+      "main": [
+        [
+          {
+            "node": "Map a website and get urls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse URLs with MetaData": {
+      "main": [
+        [
+          {
+            "node": "Parse Array URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Array URLs": {
+      "main": [
+        [
+          {
+            "node": "Split in Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split in Batches": {
+      "main": [
+        [
+          {
+            "node": "Categorising AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Categorising AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse All URLs with categories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Info Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse All URLs with categories": {
+      "main": [
+        [
+          {
+            "node": "Parse Categories",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Parse Products",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Parse Others",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Categories": {
+      "main": [
+        [
+          {
+            "node": "Split in Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Products": {
+      "main": [
+        [
+          {
+            "node": "Split in Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Others": {
+      "main": [
+        [
+          {
+            "node": "Append Others",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Products": {
+      "main": [
+        [
+          {
+            "node": "Append Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Categories": {
+      "main": [
+        [
+          {
+            "node": "Append Categories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Others": {
+      "main": [
+        [
+          {
+            "node": "Split in Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "755a2fe2-1ce6-46f1-bf92-fbfc21788406",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea40b8f0e8331542bdc90e5117ede392a0c9898ee6a6065ec70d324338578de7"
+  },
+  "id": "mGUpZROsuMn6IyJo",
+  "tags": []
+}

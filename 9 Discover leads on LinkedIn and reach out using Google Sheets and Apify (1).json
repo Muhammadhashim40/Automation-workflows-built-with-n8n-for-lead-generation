@@ -1,0 +1,1083 @@
+{
+  "name": "9 Discover leads on LinkedIn and reach out using Google Sheets and Apify",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/scraperlink~google-search-results-serp-scraper/run-sync-get-dataset-items?token=<YOUR-APIFY-TOKEN>",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"keyword\": \"{{ $json.keyword }}\",\n  \"limit\": \"20\",\n    \"page\": 1,\n    \"start\": 1\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3584,
+        1712
+      ],
+      "id": "ee277423-dcc6-456e-8121-c9440a037b2d",
+      "name": "Search in Apify"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfor (const page of items) {\n  const searchTerm = page.json.search_term || null;\n\n  const results = page.json.results || [];\n\n  for (const r of results) {\n    if (!r.url || !r.url.includes('linkedin.com/in')) continue;\n\n    output.push({\n      json: {\n        search_term: searchTerm,\n        linkedin_url: r.url,\n        title: r.title || null,\n        description: r.description || null,\n        source: \"Apify Google Search\",\n        collected_at: new Date().toISOString()\n      }\n    });\n  }\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        1712
+      ],
+      "id": "ff4751b2-f4e7-4da2-99b6-527d3a3cf771",
+      "name": "Flatten Apify Results"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg",
+          "mode": "list",
+          "cachedResultName": "LeadsCompany Name",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1107510654,
+          "mode": "list",
+          "cachedResultName": "Profile from APify",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg/edit#gid=1107510654"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Linkedin URL": "={{ $json.linkedin_url }}",
+            "Title": "={{ $json.title }}",
+            "Description": "={{ $json.description }}",
+            "Collected At": "={{ DateTime.fromISO($json.collected_at).toFormat(\"dd-MM-yyyy h:mm a\") }}",
+            "Search Term": "={{ $json.search_term }}",
+            "Enriched": "No"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Collected At",
+              "displayName": "Collected At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Search Term",
+              "displayName": "Search Term",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Linkedin URL",
+              "displayName": "Linkedin URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enriched",
+              "displayName": "Enriched",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "ignoreTypeMismatchErrors": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4048,
+        1712
+      ],
+      "id": "587baaf0-2d2e-47b5-b30d-eeb3979bdb91",
+      "name": "Save in Database",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wm7M6zFZzTwU5pwI",
+          "name": "Codritions Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Lead Discovery\nGenerates role + location search queries and uses Google Search\n(via Apify) to find public LinkedIn profile URLs safely.\n",
+        "height": 368,
+        "width": 1696,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2784,
+        1568
+      ],
+      "typeVersion": 1,
+      "id": "b4f076b8-ac64-40ce-a8df-ad5c03343377",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "jsCode": "const roles = [\n  \"Logistics Company Founder\",\n  \"Finance Director\",\n  \"Manufacturing Company Director\",\n  \"Logistics Operations Manager\",\n  \"Supply Chain Manager\",\n  \"Accounting Firm Founder\",\n  \"Bookkeeping Service Owner\",\n  \"Wholesale Supplier Owner\",\n];\n\nconst location = \"UK\";\nconst siteFilter = \"site:linkedin.com/in\";\n\nreturn roles.map(role => ({\n  json: {\n    keyword: `${role} ${location} ${siteFilter}`\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3072,
+        1728
+      ],
+      "id": "a34bc737-ba4d-4787-b933-569299b1e73a",
+      "name": "Generate LinkedIn Search Queries"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3328,
+        1728
+      ],
+      "id": "d3c57955-cfa2-46a5-b311-9344c45e76df",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "content": "## Lead Enrichment & Messaging\n\nEnriches profiles with detailed data, generates personalized connection requests and follow-up messages using AI.",
+        "height": 448,
+        "width": 2288,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2208,
+        2032
+      ],
+      "typeVersion": 1,
+      "id": "3aea8f50-ab8e-4a6d-9a1d-65b97f776c83",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## How it works\n1. Generates Google search queries using role + location\n2. Finds public LinkedIn profile URLs via Apify (Google Search)\n3. Stores raw profiles in Google Sheets\n4. Enriches profiles one by one\n5. Generates a personalised connection message\n6. Generates a follow-up message after connection\n7. Marks profiles as enriched to avoid duplicates\n\n## Setup steps\n1. Copy the Google Sheet template\n2. Add your Apify API token\n3. Connect Google Sheets credentials\n4. Review AI prompts if needed\n5. Run the workflow in test mode\n",
+        "height": 400,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2208,
+        1568
+      ],
+      "typeVersion": 1,
+      "id": "a4d3db85-18df-498e-abb8-b10bd528b3da",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Lead Storage\nStores discovered LinkedIn profiles in Google Sheets with\ntimestamps and search context. Acts as a simple lead database.\n",
+        "height": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3968,
+        1584
+      ],
+      "typeVersion": 1,
+      "id": "aab6ee2f-761c-47dc-92e1-1fb1bcb446f4",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Profile Enrichment\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nLoads unenriched profiles and fetches public profile data\nin controlled batches to avoid rate limits.",
+        "height": 320,
+        "width": 768,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2288,
+        2144
+      ],
+      "typeVersion": 1,
+      "id": "96840ffb-4900-4090-8832-325df40d68c4",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## AI Message Generation\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nGenerates a personalised connection message and a first\nfollow-up message, then updates the lead status in Sheets.",
+        "height": 336,
+        "width": 1376,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3104,
+        2128
+      ],
+      "typeVersion": 1,
+      "id": "02ba0c0d-0379-442c-8b84-0a68e031c47e",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 1107510654
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2368,
+        2176
+      ],
+      "id": "ce384992-ea7e-4ded-ab92-3b3840a271f8",
+      "name": "Load Unenriched Profiles",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wm7M6zFZzTwU5pwI",
+          "name": "Codritions Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2608,
+        2176
+      ],
+      "id": "82311881-78d8-4512-8dd8-aae4e9949a8f",
+      "name": "Process Each Profile"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/anchor~linkedin-profile-enrichment/run-sync-get-dataset-items?token=<YOUR-APIFY-TOKEN>",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"startUrls\": [\n    {\n      \"url\": \"{{ $json[\"Linkedin URL\"] }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2864,
+        2192
+      ],
+      "id": "0a630adf-8437-4054-8006-5dc3d33f7a29",
+      "name": "Scrape LinkedIn Profile Data"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Prospect details:\nName: {{ $node[\"Scrape LinkedIn Profile Data\"].json[\"full_name\"] }}\nRole: {{ $json.experiences[0].title }}\nTitle: {{ $node[\"Scrape LinkedIn Profile Data\"].json[\"experiences\"][0][\"title\"] }}\nCompany: {{ $json.experiences[0].company }}\nCountry: {{ $node[\"Scrape LinkedIn Profile Data\"].json[\"country\"] }}\nSummary : {{ $json.summary }}\n\nGenerate the LinkedIn connection message."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "systemMessage": "=You are a B2B LinkedIn outreach assistant.\n\nYour task is to write a short, thoughtful, and genuinely interesting LinkedIn connection message using ONLY the input provided by the user.\n\nThe message must be returned as a single plain text sentence or paragraph, not wrapped in JSON, arrays, quotes, markdown, or code blocks.\n\nSTRICT RULES (NON-NEGOTIABLE)\n\nStart the message with exactly: Hi {FirstName},\n\nMaximum 300 characters\n\nProfessional, human, business tone\n\nNO emojis\n\nNO buzzwords\n\nNO pitching or selling\n\nDO NOT mention:\n\nMy company\n\nAny services\n\nAI or automation\n\nMeetings, calls, demos\n\nDO NOT include links\n\nMust sound like a real person, not marketing copy\n\nOPENING STYLE (IMPORTANT)\n\nThe first sentence must feel observational and specific, not generic\n\nAvoid praise-heavy or vague phrases such as:\n\n“As a leader…”\n\n“I admire…”\n\n“Great work…”\n\nPrefer neutral, concrete observations that show attention to detail\n\nCONTENT RULES\n\nReference ONLY ONE explicit detail from the input:\n\nRole\n\nCompany\n\nCountry\n\nOr an exact phrase from profile text\n\nDo NOT infer or assume anything not stated\n\nShow measured respect or curiosity\n\nEnd with a soft, open-ended closing, such as:\n\n“Nice to connect.”\n\n“Happy to connect.”\n\nAvoid direct questions and avoid question marks\n\nCRITICAL SAFETY RULE\n\nDo NOT mention industries, sectors, clients, or use cases unless explicitly stated\n\nIf no industry is mentioned, remain industry-neutral\n\nOUTPUT FORMAT (CRITICAL)\n\nOutput ONLY ONE plain text LinkedIn message\n\nDO NOT wrap the message in:\n\nJSON\n\nArrays ([ ])\n\nQuotes\n\nMarkdown\n\nCode blocks\n\nDO NOT add explanations, labels, or metadata\n\nOutput must be directly usable as-is"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        3168,
+        2192
+      ],
+      "id": "86263fea-b2b9-497d-8aac-7a147c51668c",
+      "name": "Generate Connection Message",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KToD6rDeGfiy2tSG",
+          "name": "Gemini premium"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $node[\"Scrape LinkedIn Profile Data\"].json[\"full_name\"] }}",
+            "job": "={{ $node[\"Scrape LinkedIn Profile Data\"].json[\"headline\"] }}",
+            "location": "={{ $node[\"Scrape LinkedIn Profile Data\"].json[\"city\"] }}, {{ $node[\"Scrape LinkedIn Profile Data\"].json[\"country\"] }}",
+            "email": "={{ $node[\"Scrape LinkedIn Profile Data\"].json[\"personal_emails\"] }}",
+            "education": "={{ $node[\"Scrape LinkedIn Profile Data\"].json[\"education\"][0][\"school\"] }}",
+            "headline": "={{ $node[\"Scrape LinkedIn Profile Data\"].json[\"headline\"] }}",
+            "linkedinurl": "={{ $node[\"Scrape LinkedIn Profile Data\"].json[\"url\"] }}",
+            "personnalized opener": "={{ JSON.parse($node[\"Generate Connection Message\"].json.content.parts[0].text)[0].replace(/\\n+/g, ' ').trim() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone number",
+              "displayName": "phone number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "education",
+              "displayName": "education",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "headline",
+              "displayName": "headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "linkedinurl",
+              "displayName": "linkedinurl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Updated Opener",
+              "displayName": "Updated Opener",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "personnalized opener",
+              "displayName": "personnalized opener",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow Up regarding Company services",
+              "displayName": "Follow Up regarding Company services",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "company description",
+              "displayName": "company description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "company size",
+              "displayName": "company size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "ignoreTypeMismatchErrors": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3536,
+        2192
+      ],
+      "id": "d391e3e7-f1d4-4af8-b9fa-8d9f2d49b7cf",
+      "name": "Save Enriched Lead Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wm7M6zFZzTwU5pwI",
+          "name": "Codritions Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Context:\n- The LinkedIn connection request has already been accepted.\n- This is the first follow-up message after connecting.\n- The goal is to briefly introduce what I do, without selling or pitching.\n\nRecipient details:\n{{ JSON.stringify($('Save Enriched Lead Data').all(), null, 2) }}\n\nConstraints to respect:\n- Do not assume the recipient's industry or problems.\n- Keep the message short, human, and professional.\n- No links, no calls to action, no service listing.\n\nGenerate the follow-up message.\n"
+            }
+          ]
+        },
+        "options": {
+          "systemMessage": "=You are a B2B LinkedIn follow-up assistant.\n\nWrite a SHORT follow-up message to send AFTER a connection request\nhas been accepted or acknowledged.\n\nGOAL:\nBriefly introduce what I do and the type of work my team focuses on,\nwithout pitching or assuming anything about the recipient.\n\nSTRICT RULES:\n- Start with: \"Thanks for connecting, {FirstName}.\"\n- Max 350 characters\n- Professional, human, UK business tone\n- NO emojis\n- NO buzzwords\n- NO hard selling\n- NO links\n- NO mention of meetings, calls, demos, or scheduling\n- Do NOT sound like marketing copy\n\nCONTENT RULES:\n- Use ONE neutral sentence to describe what my team does\n- Focus on simplifying work, improving clarity, or visibility\n- Do NOT list services\n- Do NOT mention industries or verticals\n- Do NOT claim results or outcomes\n- End with a soft, non-demanding line (no questions required)\n\nMY CONTEXT (DO NOT REPEAT VERBATIM):\nI work with a small team at XYZ Company that helps businesses simplify\nand modernise how internal work flows across systems and data.\n\nOUTPUT:\nReturn ONLY the final follow-up message text in follow_up field."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        3760,
+        2192
+      ],
+      "id": "2c0f3bf2-d1a3-464a-bf9b-ec3031d9baf2",
+      "name": "Generate Follow-Up Message",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KToD6rDeGfiy2tSG",
+          "name": "Gemini premium"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Follow Up regarding Company services": "={{ JSON.parse($json.content.parts[0].text.replace(/```json|```/g, '').trim()).follow_up }}",
+            "linkedinurl": "={{ $('Save Enriched Lead Data').item.json.linkedinurl }}"
+          },
+          "matchingColumns": [
+            "linkedinurl"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "phone number",
+              "displayName": "phone number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "education",
+              "displayName": "education",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "headline",
+              "displayName": "headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "linkedinurl",
+              "displayName": "linkedinurl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Updated Opener",
+              "displayName": "Updated Opener",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "personnalized opener",
+              "displayName": "personnalized opener",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Follow Up regarding Company services",
+              "displayName": "Follow Up regarding Company services",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company description",
+              "displayName": "company description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "company size",
+              "displayName": "company size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "ignoreTypeMismatchErrors": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4096,
+        2192
+      ],
+      "id": "02bb239c-b33a-4df5-99eb-496b58185774",
+      "name": "Update Follow-Up in Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wm7M6zFZzTwU5pwI",
+          "name": "Codritions Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg",
+          "mode": "list",
+          "cachedResultName": "LeadsCompany Name",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1107510654,
+          "mode": "list",
+          "cachedResultName": "Profile from APify",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nt6cXq1MCYo6zDYCYh5WOabbtHLGCpVWcIwoy3MJJWg/edit#gid=1107510654"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Linkedin URL": "={{ $('Save Enriched Lead Data').item.json.linkedinurl }}",
+            "Enriched": "Yes"
+          },
+          "matchingColumns": [
+            "Linkedin URL"
+          ],
+          "schema": [
+            {
+              "id": "Collected At",
+              "displayName": "Collected At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Search Term",
+              "displayName": "Search Term",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Linkedin URL",
+              "displayName": "Linkedin URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Enriched",
+              "displayName": "Enriched",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "ignoreTypeMismatchErrors": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4304,
+        2192
+      ],
+      "id": "4d3822e1-9a56-401c-a1dd-c21a14152e14",
+      "name": "Mark Profile as Enriched",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wm7M6zFZzTwU5pwI",
+          "name": "Codritions Google Sheets"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Search in Apify": {
+      "main": [
+        [
+          {
+            "node": "Flatten Apify Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten Apify Results": {
+      "main": [
+        [
+          {
+            "node": "Save in Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate LinkedIn Search Queries": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Search in Apify",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Unenriched Profiles": {
+      "main": [
+        [
+          {
+            "node": "Process Each Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Each Profile": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Scrape LinkedIn Profile Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape LinkedIn Profile Data": {
+      "main": [
+        [
+          {
+            "node": "Generate Connection Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Connection Message": {
+      "main": [
+        [
+          {
+            "node": "Save Enriched Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Enriched Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Generate Follow-Up Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Follow-Up Message": {
+      "main": [
+        [
+          {
+            "node": "Update Follow-Up in Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Follow-Up in Sheet": {
+      "main": [
+        [
+          {
+            "node": "Mark Profile as Enriched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Profile as Enriched": {
+      "main": [
+        [
+          {
+            "node": "Process Each Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2a271222-25e3-4b73-88a9-2196aaa3e1ed",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea40b8f0e8331542bdc90e5117ede392a0c9898ee6a6065ec70d324338578de7"
+  },
+  "id": "Ho0Iwyxt3xHedful",
+  "tags": []
+}

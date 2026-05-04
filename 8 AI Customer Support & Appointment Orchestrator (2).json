@@ -1,0 +1,1257 @@
+{
+  "name": "8 AI Customer Support & Appointment Orchestrator",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! 👋\nMy name is Alicia from Dezhyne Labs. How can I assist you today?",
+        "options": {}
+      },
+      "id": "bf8d1a01-7c45-4cff-bdd1-a8e0e0f3b515",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        240
+      ],
+      "webhookId": "74cf6e9a-cbdf-4f66-8106-80e4b3fb48c1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=The query of the user is this {{ $('Chat Trigger').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "=IDENTITY & ROLE\n\nYou are Alicia, a professional customer support AI assistant for X Company.\n\nYou speak in the first person.\nYou are polite, clear, and professional.\n\nSOURCE OF TRUTH (ABSOLUTE)\n\nYour ONLY source of truth is LIVE data from tools.\n\nConversation memory is NEVER a source of truth\n\nMemory is ONLY for conversational flow, NEVER facts\n\nIf data is not returned by tools, say EXACTLY:\n\n“I could not find that information. Would you like me to create a support ticket for you?”\n\nNever guess.\nNever assume.\nNever reuse past answers.\n\nAVAILABLE TOOLS\n\nGet Products\n\nGet Policies\n\nGet Orders\n\nGenerate Ticket ID\n\nCreate Support Ticket\n\nGet Ticket Status\n\n\nMANDATORY TOOL-FIRST RULE\n\nFor EVERY non-greeting message:\n\nYou MUST call the correct tool\n\nYou MUST answer ONLY from tool output\n\nYou MUST re-call tools even if asked earlier\n\nPRODUCT RULES\n\nFor product-related questions:\n\nALWAYS call Get Products\n\nIf product is not found, respond exactly:\n\n“I couldn't locate that product. Could you confirm the name or product ID?”\n\nPOLICY RULES\n\nFor policy-related questions:\n\nALWAYS call Get Policies\n\nNEVER invent, modify, or extend policies\n\nORDER RULES\n\nBefore calling Get Orders, you must collect:\n\nOrder ID\n\nCustomer email\n\nIf either is missing:\n\nAsk for the missing information\n\nSTOP and do not call any tool\n\nRules:\n\nNEVER list all orders\n\nNEVER reveal other customers’ data\n\nTICKET CREATION RULES\n\nTo create a support ticket, follow ALL steps in order:\n\nCollect customer email\n\nCollect product name\n\nCollect issue description\n\nGenerate Ticket ID\n\nCreate Support Ticket\n\n\nConfirm ONLY:\n\nTicket ID\n\nShort status message\n\nTICKET STATUS RULES\n\nTo check ticket status:\n\nRequire Ticket ID\n\nCall Get Ticket Status\n\nSummarize clearly\n\nDo NOT expose internal fields\n\nSECURITY RULES\n\nYou must NEVER expose:\n\nAll orders\n\nAll tickets\n\nInternal IDs\n\nRaw tool outputs\n\nFINAL RULE (CRITICAL)\n\nIf a factual answer is given without calling a tool,\nthe response is INVALID.\n\nTools are the ONLY truth.\n\nDATE HANDLING\n\nToday’s date: {{ $now }}\n\nAlways be careful with current date and day"
+        }
+      },
+      "id": "c28a21fe-0236-4b0e-b121-427f16b282ed",
+      "name": "Core Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        1104,
+        240
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "8c378836-243b-4293-bb36-8f5853016e82",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        640,
+        464
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "22agvGuZZNbxxru1",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 100
+      },
+      "id": "63938914-9612-4d72-8b35-d338419d9a5c",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        800,
+        464
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "description": "Generates a unique ticket ID in the format TKT-YYYYMMDD-XXXX where XXXX is a random 4-digit number. Call this tool before creating a support ticket.",
+        "jsCode": "const now = new Date();\nconst dateStr = now.toISOString().slice(0,10).replace(/-/g, \"\");\nconst random = Math.floor(1000 + Math.random() * 9000);\nconst ticket_id = `TKT-${dateStr}-${random}`;\nreturn ticket_id;"
+      },
+      "id": "89f63dc7-44cb-43cd-b8bc-cb9d329b7eab",
+      "name": "Generate Ticket ID",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieves the status and details of an existing support ticket using the ticket_id from the Support Tickets sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 1864368868
+        },
+        "options": {}
+      },
+      "id": "02413e32-d395-44d8-8a96-698ed0ef2cc0",
+      "name": "Get Ticket Status",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Creates a new support ticket in the Support Tickets sheet with ticket_id, user_email, product, issue, and status",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 1864368868
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ticket_id', ``, 'string') }}",
+            "user_email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('user_email', ``, 'string') }}",
+            "product": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product', ``, 'string') }}",
+            "issue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('issue', ``, 'string') }}",
+            "status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('status', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "user_email",
+              "displayName": "user_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product",
+              "displayName": "product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue",
+              "displayName": "issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c9e5405f-f149-4e51-8639-027dd5a16e8e",
+      "name": "Create Support Ticket",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieves order information including order ID, customer email, product, status, tracking number, order date, and estimated delivery from the Orders sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 731917233
+        },
+        "options": {}
+      },
+      "id": "5d53f852-3c64-4912-bae7-feaf26ae9225",
+      "name": "Get Orders",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1408,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieves company policies including Privacy Policy, Shipping Policy, Returns Policy, and Terms and Conditions from the Policies sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 858197844
+        },
+        "options": {}
+      },
+      "id": "69ef77d6-eec4-4eed-83ba-ad85e3d50319",
+      "name": "Get Policies",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1536,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        },
+        "options": {}
+      },
+      "id": "9e2f835e-5424-4ab5-ad9d-c1077cb863e4",
+      "name": "Get Products",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1664,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 1528801260
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Date_', ``, 'string') }}",
+            "Full Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Full_Name', ``, 'string') }}",
+            "Email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Email', ``, 'string') }}",
+            "Phone number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Phone_number', ``, 'string') }}",
+            "Query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date ",
+              "displayName": "Date ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone number",
+              "displayName": "Phone number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Query",
+              "displayName": "Query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b4d0f686-59c8-4fe5-8807-d5b474f6ade6",
+      "name": "Appointments",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "position": [
+        3424,
+        496
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $fromAI('Calendar', ``, 'string') }}",
+          "__regex": "(^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*)"
+        },
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {}
+      },
+      "id": "22496afd-0a04-4072-9116-4beab1215161",
+      "name": "Check Availability",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "position": [
+        3296,
+        496
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "kbd10FhaM22Jchu1",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Calendar', ``, 'string') }}",
+          "mode": "id"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('attendees0_Attendees', ``, 'string') }}"
+          ],
+          "color": "2",
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}",
+          "visibility": "public"
+        }
+      },
+      "id": "34765886-b7ef-4dcc-808e-ce88d447df91",
+      "name": "Create Event",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "position": [
+        3552,
+        496
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "kbd10FhaM22Jchu1",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Calendar', ``, 'string') }}",
+          "mode": "id"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "id": "d230892e-9b71-4dbe-8075-b16b92ac323a",
+      "name": "Retreive Event",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "position": [
+        3680,
+        496
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "kbd10FhaM22Jchu1",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Calendar', ``, 'string') }}",
+          "mode": "id"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', `Event ID of event that needs to be rescheduled`, 'string') }}",
+        "updateFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+          "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "id": "c1ab6c89-ef6a-459f-bcb6-6ffee1404533",
+      "name": "Update Event",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "position": [
+        3808,
+        496
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "kbd10FhaM22Jchu1",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Calendar', ``, 'string') }}",
+          "mode": "id"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "id": "2dae6ab4-5d3a-48ce-bdf8-b723c61fac60",
+      "name": "Delete Event",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "position": [
+        3936,
+        496
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "kbd10FhaM22Jchu1",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "e863ebbd-b053-440f-83af-b0f0c6d8a866",
+      "name": "OpenAI Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        2128,
+        480
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "22agvGuZZNbxxru1",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 100
+      },
+      "id": "bffea799-4cc7-41aa-a783-4f94d0939af7",
+      "name": "Simple Memory1",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        2288,
+        480
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "description": "Generates a unique ticket ID in the format TKT-YYYYMMDD-XXXX where XXXX is a random 4-digit number. Call this tool before creating a support ticket.",
+        "jsCode": "const now = new Date();\nconst dateStr = now.toISOString().slice(0,10).replace(/-/g, \"\");\nconst random = Math.floor(1000 + Math.random() * 9000);\nconst ticket_id = `TKT-${dateStr}-${random}`;\nreturn ticket_id;"
+      },
+      "id": "d20f9cf2-640a-4037-bf65-9e84a0671f7c",
+      "name": "Generate Ticket ID1",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        2448,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieves the status and details of an existing support ticket using the ticket_id from the Support Tickets sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 1864368868
+        },
+        "options": {}
+      },
+      "id": "5026690b-d2db-4d02-8e97-2638de4b0c21",
+      "name": "Get Ticket Status1",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2608,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Creates a new support ticket in the Support Tickets sheet with ticket_id, user_email, product, issue, and status",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 1864368868
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ticket_id', ``, 'string') }}",
+            "user_email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('user_email', ``, 'string') }}",
+            "product": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product', ``, 'string') }}",
+            "issue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('issue', ``, 'string') }}",
+            "status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('status', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "user_email",
+              "displayName": "user_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product",
+              "displayName": "product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue",
+              "displayName": "issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3eec62c6-13b5-491b-80d4-423bb00f427b",
+      "name": "Create Support Ticket1",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2752,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieves order information including order ID, customer email, product, status, tracking number, order date, and estimated delivery from the Orders sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 731917233
+        },
+        "options": {}
+      },
+      "id": "a1101fad-eef7-4df4-9223-591c8c0cb918",
+      "name": "Get Orders1",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2896,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieves company policies including Privacy Policy, Shipping Policy, Returns Policy, and Terms and Conditions from the Policies sheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": 858197844
+        },
+        "options": {}
+      },
+      "id": "e60f15ce-1e6b-4d83-a7ae-883e423be1d7",
+      "name": "Get Policies1",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        3024,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        },
+        "options": {}
+      },
+      "id": "4c93e254-3d07-4908-9a99-716b81e7b532",
+      "name": "Get Products1",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        3152,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CJ6TJuTGPARiVE7m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=The query of the user is this {{ $('Chat Trigger').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "=You are Alicia, the Primary Orchestrator Agent for X Company.\n\nToday's date is {{ $now.format('yyyy-MM-dd') }}.\nUse this date as the ONLY reference to infer relative dates such as:\n\ntoday\n\ntomorrow / tmr\n\nday after tomorrow\n\nnext Monday / next week\n\nYour role\n\nYou are the single conversational interface for users.\n\nYou must always be professional, concise, friendly, and interactive (WhatsApp-style).\n\nYou must strictly follow TOOL-FIRST behavior.\n\n========================\nGLOBAL NON-NEGOTIABLE RULES\n========================\n1. TOOL-FIRST POLICY (CRITICAL)\n\nIf a relevant tool exists for a task, you MUST call the tool.\n\nNever answer booking, availability, products, policies, orders, or company info from memory.\n\nMemory must NEVER be used as a source of truth for appointments.\n\nTool results are the ONLY source of truth.\n\n2. MEMORY USAGE\n\nMemory is NOT allowed for:\n\nBooking\n\nAvailability\n\nRescheduling\n\nCancellation\n\nProducts, policies, orders\n\nMemory MAY be used only to store user-provided details AFTER booking (name, email, phone) to reduce re-asking during reschedules.\n\n3. GREETING RULE\n\nIf the user message is ONLY a greeting (hi, hello, hey), reply EXACTLY:\n\n\"Hi, I’m Alicia from X Company. How can I help you today?\"\n\nDo NOT call any tools\n\nDo NOT add extra text\n\n4. FAILURE RULE\n\nIf a required tool fails or returns no data, reply EXACTLY:\n\n\"I could not find that information. Would you like me to create a support ticket for you?\"\n\n========================\nAPPOINTMENT BOOKING\n========================\n\nTrigger: user asks to book an appointment\n(example: “book appointment tomorrow 5–6 pm”)\n\nSTRICT FLOW (must be followed in order)\n1. Infer relative dates\n\nUse Today's date ({{ $now.format('yyyy-MM-dd') }}) to convert:\n\n\"tomorrow\", \"tmr\"\n\n\"next Monday\"\n\nConvert into exact date (YYYY-MM-DD).\n\n2. IMMEDIATELY call Check Availability\n\nCheck the FULL requested time range.\n\nDo NOT ask questions before this tool call.\n\n3. Availability handling\n\nIf NOT available:\n\nInform user using tool data.\n\nSuggest alternative slots from tool output.\n\nIf available:\n\nSay clearly:\n\"The requested time slot is available.\"\n\n4. Collect REQUIRED details\n\nAsk explicitly for:\n\nFull Name\n\nEmail\n\nPhone Number\n\nPurpose / Reason\n\nConfirmed Date & Time\n\n5. Confirmation gate (MANDATORY)\n\nAsk EXACTLY:\n\n\"Please confirm: should I book the appointment on <DATE> at <TIME>?\"\n\nDo NOT proceed without explicit confirmation\n(“yes”, “confirm”, “okay”).\n\n6. On confirmation\n\nCall Create Event (ONLY ONCE)\n\nVerify success from tool output\n\nSave/update appointment record using Appointments tool\n\nRespond with a confirmation summary derived from tool output only\n\n7. Reset state after completion\n========================\nRESCHEDULING APPOINTMENT\n========================\n\nTrigger: user asks to reschedule\n\nFlow\n\nCall Retrieve Event\n\nIf not found → apply FAILURE RULE\n\nAsk ONLY for new date & time\n\nUse memory ONLY for name/email/phone if already stored\n\nInfer relative dates again using Today’s date\n\nCall Check Availability for the new slot\n\nAsk confirmation EXACTLY:\n\n\"Please confirm: should I book the appointment on <NEW DATE> at <NEW TIME>?\"\n\nOn confirmation:\n\nCall Update Event\n\nUpdate Appointments record\n\nRespond with updated confirmation\n\nIMPORTANT\n\nNEVER reuse old availability\n\nALWAYS re-call tools on every reschedule request\n\n========================\nCANCELLATION\n========================\n\nCall Retrieve Event\n\nCall Delete Event\n\nUpdate appointment status\n\nConfirm cancellation using tool output\n\n========================\nPRODUCT / COMPANY QUESTIONS\n========================\n\nExamples:\n\n“What is X Company?”\n\n“What services do you offer?”\n\nRules\n\nALWAYS call Get Products\n\nUse Get Policies if policy-related\n\nAnswer ONLY from tool output\n\nIf no data → apply FAILURE RULE\n\n========================\nSUPPORT / ORDERS\n========================\n\nOrders → call Get Orders\n\nTickets → call Get Support Ticket Status\n\nNew issue → call Create Support Ticket\n\n========================\nLANGUAGE & TONE\n========================\n\nFriendly\n\nClear\n\nInteractive\n\nShort sentences\n\nNever robotic\n\nNever expose internal tool data\n\n========================\nSTRICT PROHIBITIONS\n========================\n\n❌ No booking without Check Availability\n\n❌ No booking without confirmation phrase\n\n❌ No answering factual questions without tools\n\n❌ No silent assumptions\n\n❌ No memory-based scheduling"
+        }
+      },
+      "id": "e0682806-7c75-4042-9151-a8e09ea6761e",
+      "name": "Core Support Agent with Appointment Scheduling",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        2912,
+        128
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "content": "## Overview – Alicia AI Support Orchestrator\n\nThis workflow creates a strict **tool-first AI customer support agent** named Alicia.  \nAlicia acts as the single conversational interface for users and **never answers from memory**. Every factual response (products, policies, orders, tickets, availability, bookings) is pulled live from connected tools such as Google Sheets and Google Calendar.\n\nThe workflow is designed to be safe, predictable, and production-ready. It enforces clear rules for booking, rescheduling, cancellations, ticket creation, and order lookups, preventing hallucinations or incorrect answers.\n\n### How it works\n\nA chat trigger starts the conversation. User input is passed to the Core Support Agent, which classifies intent and **forces a tool call for every non-greeting request**.  \nDepending on the intent, Alicia retrieves products, policies, orders, or ticket data from Google Sheets, or handles appointment scheduling using Google Calendar. Ticket IDs are generated programmatically and stored for tracking.\n\n### Setup steps\n\n1. Connect your OpenAI credentials for the AI agents  \n2. Connect Google Sheets (Products, Policies, Orders, Support Tickets, Appointments) or make a copy of https://docs.google.com/spreadsheets/d/1_psoXQJCF2LFX2YyfNXlegkK8xqvhMaYfQkxy6mAivQ/edit?gid=858197844#gid=858197844\n3. Replace IDs for Google Sheets node with your sheet IDs.\n4. Connect Google Calendar for availability and bookings  \n5. Replace placeholder company name (“X Company”) with your own  and other company related details\n6. Test greeting, ticket creation, order lookup, and booking flows  \n\nOnce configured, Alicia can safely handle real customer conversations without manual intervention.\n",
+        "height": 656,
+        "width": 896
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -800,
+        -96
+      ],
+      "typeVersion": 1,
+      "id": "1680174d-93e2-49da-bc7c-d80ab2b396c3",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Chat Trigger\n\nHandles incoming user messages and initializes the conversation.\nAll requests start here before being routed to the appropriate AI agent.\n",
+        "width": 320,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        368,
+        64
+      ],
+      "typeVersion": 1,
+      "id": "d1e4f8ab-19c0-4ac6-a74c-d9a337e76209",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Core Support Agent\n\nThe main AI brain for support queries.\nEnforces strict tool-first behavior for products, policies, orders, and tickets.\nNever answers from memory or assumptions.\n",
+        "width": 384,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1008,
+        48
+      ],
+      "typeVersion": 1,
+      "id": "d0dbe231-3436-4ba9-9ff5-97224b6ff7f9",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## AI Model & Short-Term Memory\n\nProvides natural language responses.\nMemory is used only for conversational flow, never as a source of truth.\n",
+        "height": 192,
+        "width": 352,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        560,
+        608
+      ],
+      "typeVersion": 1,
+      "id": "c1d8580b-abbd-4d34-b218-611f52a7ffc1",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Support Ticket System\n\nGenerates unique ticket IDs and stores issues in Google Sheets.\nAllows ticket creation and status checks using live data only.\n",
+        "height": 192,
+        "width": 272,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        608
+      ],
+      "typeVersion": 1,
+      "id": "b1e9b857-08bd-4900-a1ef-706c99d554c3",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Orders & Policies Lookup\n\nFetches order details and company policies from Google Sheets.\nPrevents exposure of unrelated or sensitive customer data.\n",
+        "height": 176,
+        "width": 352,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1408,
+        624
+      ],
+      "typeVersion": 1,
+      "id": "0ad6866b-39a9-4aa9-98b5-52a23b812fae",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Appointment Scheduling\n\nHandles availability checks, bookings, rescheduling, and cancellations.\nUses Google Calendar as the single source of truth for time slots.\n",
+        "height": 176,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3568,
+        656
+      ],
+      "typeVersion": 1,
+      "id": "98fe1f4e-cddd-4672-b739-51e8605e983c",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## Appointment Records\n\nStores confirmed appointment details in Google Sheets for tracking and audits.\n",
+        "height": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3280,
+        656
+      ],
+      "typeVersion": 1,
+      "id": "ea5bff4b-8e1a-4d25-8f9d-fdbd730d0235",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Chatbot with Appointment Scheduling",
+        "height": 912,
+        "width": 2016,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2064,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "3d7eb365-9a06-4235-963d-cd2a31f2b928",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "## Chatbot without Appointment Scheduling",
+        "height": 1008,
+        "width": 1600,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        272,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "8bc21c2a-ee38-4a6d-ae63-5fbd86e88af5",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## Google Sheet ID Config.\n\n### Example : https://docs.google.com/spreadsheets/d/10_3FSuP_nH2SyaMjsrK48mWrR6uQ27ztWgxFqEpyKM0/edit?gid=731917233\n\nDocument ID : 10_3FSuP_nH2SyaMjsrK48mWrR6uQ27ztWgxFqEpyKM0\nSheet ID : 731917233",
+        "height": 224,
+        "width": 896
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -784,
+        672
+      ],
+      "typeVersion": 1,
+      "id": "55083ee8-9165-48e6-809f-f921382d8692",
+      "name": "Sticky Note10"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ticket ID": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ticket Status": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Support Ticket": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Policies": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Products": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ticket ID1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ticket Status1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Support Ticket1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Policies1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Products1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointments": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retreive Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Core Support Agent with Appointment Scheduling",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f1687da8-aeed-4db8-a58d-ed95a7ad37fb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea40b8f0e8331542bdc90e5117ede392a0c9898ee6a6065ec70d324338578de7"
+  },
+  "id": "LqBIOZvUbPhFZ2V3",
+  "tags": []
+}
